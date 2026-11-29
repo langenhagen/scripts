@@ -8,6 +8,7 @@
 #   ctts FILE                                        # use the contents of FILE
 #   ctts --clipboard                                 # use the contents of the clipboard
 #   ctts --extra-prompt 'Explain it for kids.' FILE  # steer the style
+#   ctts --model haiku --thinking-effort medium FILE # choose model and effort
 #   ctts --help                                      # show help
 #
 # Claude rewrites the text as spoken-style prose, which is written to
@@ -32,6 +33,11 @@ Options:
   -e, --extra-prompt TEXT
                    Give Claude additional instructions for the rewrite,
                    for example 'Explain it for kids.' or 'Be very terse.'
+  --model NAME     Claude model for the rewrite: haiku or sonnet
+                   (default: sonnet)
+  --thinking-effort LEVEL, --effort LEVEL
+                   Claude thinking effort: low, medium, high, xhigh, or max
+                   (default: low)
   -h, --help       Show this help message and exit
 HELP
 }
@@ -41,6 +47,8 @@ die() {
     exit 1
 }
 
+claude_model=sonnet
+thinking_effort=low
 use_clipboard=false
 input_file=''
 extra_prompt=''
@@ -59,12 +67,35 @@ while [ "$#" -gt 0 ]; do
         extra_prompt="$2"
         shift
         ;;
+    --model)
+        [ "$#" -ge 2 ] || die "$1 requires an argument"
+        claude_model="$2"
+        shift
+        ;;
+    --effort | --thinking-effort)
+        [ "$#" -ge 2 ] || die "$1 requires an argument"
+        thinking_effort="$2"
+        shift
+        ;;
+    -*)
+        die "unknown option: $1"
+        ;;
     *)
         input_file="$1"
         ;;
     esac
     shift
 done
+
+case "$claude_model" in
+haiku | sonnet) ;;
+*) die "--model must be haiku or sonnet" ;;
+esac
+
+case "$thinking_effort" in
+low | medium | high | xhigh | max) ;;
+*) die "--thinking-effort must be low, medium, high, xhigh, or max" ;;
+esac
 
 if [ "$use_clipboard" = false ] && [ -z "$input_file" ]; then
     print_help >&2
@@ -102,10 +133,10 @@ if [ -n "$extra_prompt" ]; then
     prompt+=$'\n\n'"Additional instructions. Rules 2 to 7 still apply:"$'\n'"$extra_prompt"
 fi
 
-printf 'Converting to prose: %s\n' "$prose_file"
+printf 'Converting to prose with %s at %s effort: %s\n' "$claude_model" "$thinking_effort" "$prose_file"
 printf '%s\n' "$text" | claude --print \
-    --model sonnet \
-    --effort medium \
+    --model "$claude_model" \
+    --effort "$thinking_effort" \
     "$prompt" >"$prose_file"
 
 [ -s "$prose_file" ] || die "claude produced no output for $prose_file"
