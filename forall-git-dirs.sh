@@ -9,13 +9,18 @@
 script_name="${0##*/}"
 IFS= read -r -d '' script_description <<HELP_EOF
 Usage:
-  ${script_name} [-q|--quiet] [-d|--depth <number>] [<path>] [-- <command>]
+  ${script_name} [-q|--quiet] [-d|--depth <number>] [-p|--path <path>] [<path>] [-- <command>]
+
+Arguments:
+  <path>
+      Directory to search in, same as -p|--path.
 
 Examples:
   ${script_name}                      # list the found git repositories
   ${script_name} -d 2 -- ls           # list the found git repositories and call \`ls\` from all git repos in this file level and one level below
   ${script_name} -q -d 2 -- ls        # call \`ls\` from all git repos in this file level and one level below but do not list the found git repos
   ${script_name} -p path/to/dir -- ls # call \`ls\` from all git repos below the given path
+  ${script_name} path/to/dir -- ls    # same via the positional <path>
   ${script_name} -q -- realpath .     # print the paths of all git repos below the current path
   ${script_name} -h                   # print the usage message
   ${script_name} --help               # print the usage message
@@ -52,7 +57,10 @@ while [ $# -gt 0 ]; do
         printf -- "$script_description"
         exit 0
         ;;
-    *) # unknown option
+    -*) # unknown option
+        ;;
+    *) # positional path
+        search_dir="$key"
         ;;
     esac
     shift # past argument or value
