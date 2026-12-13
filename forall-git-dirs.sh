@@ -9,25 +9,53 @@
 script_name="${0##*/}"
 IFS= read -r -d '' script_description <<HELP_EOF
 Usage:
+
   ${script_name} [-q|--quiet] [-d|--depth <number>] [-p|--path <path>] [<path>] [-- <command>]
 
 Arguments:
+
   <path>
       Directory to search in, same as -p|--path.
 
+Options:
+
+  -q, --quiet
+      Do not print the repository path before running <command>.
+  -d <number>, --depth <number>
+      Pass at most <number> directory levels to \`find\` when searching for .git
+      entries. Default: unlimited. Since .git sits one level below its
+      repository, \`-d 2\` finds the repositories directly inside <path>,
+      \`-d 3\` also those one level below, and \`-d 1\` only matches when <path>
+      itself is a repository.
+  -p <path>, --path <path>
+      Directory to search in. Default: the current directory (\`.\`).
+  -h, --help
+      Print this help and exit.
+  -- <command>
+      Run <command> with bash in the top-level directory of each found
+      repository. Everything after \`--\` is passed verbatim to that shell.
+      Without \`--\` no command runs and only the found paths are printed.
+
 Examples:
+
   ${script_name}                      # list the found git repositories
-  ${script_name} -d 2 -- ls           # list the found git repositories and call \`ls\` from all git repos in this file level and one level below
-  ${script_name} -q -d 2 -- ls        # call \`ls\` from all git repos in this file level and one level below but do not list the found git repos
+  ${script_name} -d 2 -- ls           # list the found repos and call \`ls\` in the repos directly inside the current dir
+  ${script_name} -d 3 -- ls           # same, but include the repos one level below the current dir
+  ${script_name} -q -d 3 -- ls        # same, but do not print the found git repositories
   ${script_name} -p path/to/dir -- ls # call \`ls\` from all git repos below the given path
   ${script_name} path/to/dir -- ls    # same via the positional <path>
   ${script_name} -q -- realpath .     # print the paths of all git repos below the current path
+  ${script_name} -- echo '\$PWD'       # print each repository's path via the per-repo shell
   ${script_name} -h                   # print the usage message
   ${script_name} --help               # print the usage message
 
 Note:
-  If you want to use subshell related-variables, like e.g. \$PWD, wrap them into single quotation
-  marks '' so that they expanded not immediately.
+
+  A repository is a directory that contains a .git entry, so submodules and
+  worktrees are found as well. If a path is given more than once, the last
+  value wins. Unknown options are silently ignored.
+  If you want to use subshell-related variables, like e.g. \$PWD, wrap them into
+  single quotation marks '' so that they are not expanded immediately.
 HELP_EOF
 
 use_maxdepth=false
