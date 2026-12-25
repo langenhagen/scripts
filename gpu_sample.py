@@ -13,6 +13,7 @@ import argparse
 import collections
 import os
 import plistlib
+from contextlib import suppress
 
 # nosec B404: Bandit warns on subprocess import; this script uses it only for
 # a fixed /usr/sbin/ioreg command with shell=False.
@@ -153,4 +154,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with suppress(KeyboardInterrupt):
+        main()
