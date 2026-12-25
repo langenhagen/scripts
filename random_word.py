@@ -4,20 +4,40 @@ and their probability based on an american-english dictionary.
 
 Usage:
 
-  random_word.py [<WORD_LENGTH>]
+  random_word.py [<WORD_LENGTH>] [--char-repetition-chance N] [--max-char-repetitions N]
   random_word.py -h
 
 Examples:
-
   random_word.py -h     # show the help
   random_word.py        # print a random word with a default word length
   random_word.py 8      # print a random word with given word length
+  random_word.py 8 --char-repetition-chance 0.5 --max-char-repetitions 3
 
 @author: andreasl
+
 """
 
+# ruff: noqa: S311, T201  # random is not for cryptography; CLI prints
 import argparse
 import random
+
+
+def _char_repetition_chance(value: str) -> float:
+    """Parse a character repetition chance in [0, 1]."""
+    chance = float(value)
+    if not 0.0 <= chance <= 1.0:
+        msg = "must be between 0 and 1"
+        raise argparse.ArgumentTypeError(msg)
+    return chance
+
+
+def _max_char_repetitions(value: str) -> int:
+    """Parse a positive maximum number of extra character repetitions."""
+    count = int(value)
+    if count < 1:
+        msg = "must be at least 1"
+        raise argparse.ArgumentTypeError(msg)
+    return count
 
 
 def _parse_cmd_args() -> argparse.Namespace:
@@ -34,6 +54,23 @@ def _parse_cmd_args() -> argparse.Namespace:
         default=5,
         type=int,
         help="the number of multigraph-sequences the resulting random word should have",
+    )
+    parser.add_argument(
+        "--char-repetition-chance",
+        action="store",
+        default=0.0,
+        type=_char_repetition_chance,
+        help="chance (0 to 1) that each character is repeated (default: 0.0)",
+    )
+    parser.add_argument(
+        "--max-char-repetitions",
+        action="store",
+        default=1,
+        type=_max_char_repetitions,
+        help=(
+            "maximum number of extra repetitions for a repeated character, "
+            "chosen uniformly from 1 to N (default: 1)"
+        ),
     )
     return parser.parse_args()
 
@@ -890,10 +927,28 @@ end = {
 # fmt: on
 
 
-def generate_word(n_multigraphs=7) -> str:
+def repeat_chars(word: str, chance: float, max_repetitions: int) -> str:
+    """Randomly repeat individual characters of word by 1 to max_repetitions times."""
+    if chance == 0:
+        return word
+    chars = []
+    for char in word:
+        if random.random() < chance:
+            chars.append(char * (1 + random.randint(1, max_repetitions)))
+        else:
+            chars.append(char)
+    return "".join(chars)
+
+
+def generate_word(
+    n_multigraphs: int = 7,
+    char_repetition_chance: float = 0.0,
+    max_char_repetitions: int = 1,
+) -> str:
     """Create a random, pronounceable word with the given number of
     multigraph-sequences. Randomly choose the multigraph-sequences according to
-    their probability."""
+    their probability, then optionally repeat individual characters.
+    """
     char_type = random.choice(["CONSONANT", "VOWEL"])
     start_keys = list(start[char_type].keys())
     start_values = list(start[char_type].values())
@@ -912,13 +967,17 @@ def generate_word(n_multigraphs=7) -> str:
     end_values = list(end[char_type].values())
     word += random.choices(end_keys, end_values)[0]
 
-    return word
+    return repeat_chars(word, char_repetition_chance, max_char_repetitions)
 
 
-def main():
+def main() -> None:
     """Run the script's code."""
     namespace = _parse_cmd_args()
-    word = generate_word(namespace.word_length)
+    word = generate_word(
+        namespace.word_length,
+        namespace.char_repetition_chance,
+        namespace.max_char_repetitions,
+    )
     print(word)
 
 
