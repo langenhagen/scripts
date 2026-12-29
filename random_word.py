@@ -20,6 +20,7 @@ Examples:
 # ruff: noqa: S311, T201  # random is not for cryptography; CLI prints
 import argparse
 import random
+from contextlib import suppress
 
 
 def _char_repetition_chance(value: str) -> float:
@@ -982,4 +983,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with suppress(KeyboardInterrupt):
+        main()

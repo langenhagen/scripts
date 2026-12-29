@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import random
+from contextlib import suppress
 
 import random_word
 
@@ -293,4 +294,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with suppress(KeyboardInterrupt):
+        main()
